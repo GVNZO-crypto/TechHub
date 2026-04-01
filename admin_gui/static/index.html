@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+<div class="shell">
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">TechHub</div>
+    <div class="logo-sub">ADMIN PANEL · KG</div>
+    <div class="bot-status"><div class="dot" id="bot-dot"></div><span id="bot-name" style="color:var(--text2)">Проверка...</span></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Основное</div>
+    <div class="nav-item active" onclick="nav(this,'dash')">◈ Дашборд</div>
+    <div class="nav-item" onclick="nav(this,'kanban')">◫ Канбан <span class="nav-badge nb-o" id="badge-kanban">0</span></div>
+    <div class="nav-item" onclick="nav(this,'orders')">◫ Заказы <span class="nav-badge nb-o" id="badge-orders">0</span></div>
+    <div class="nav-item" onclick="nav(this,'users')">◉ Пользователи</div>
+    <div class="nav-item" onclick="nav(this,'clients')">◉ CRM-клиенты</div>
+    <div class="nav-item" onclick="nav(this,'segments')">◈ Сегменты</div>
+    <div class="nav-item" onclick="nav(this,'products')">◧ Товары</div>
+    <div class="nav-section">Финансы</div>
+    <div class="nav-item" onclick="nav(this,'finance')">◑ Финансы P&L</div>
+    <div class="nav-item" onclick="nav(this,'pricelog')">◇ История цен</div>
+    <div class="nav-section">Маркетинг</div>
+    <div class="nav-item" onclick="nav(this,'flash')">⚡ Флэш-продажи</div>
+    <div class="nav-item" onclick="nav(this,'broadcast')">◎ Рассылка</div>
+    <div class="nav-section">Автоматизация</div>
+    <div class="nav-item" onclick="nav(this,'automation')">⚙ Правила <span class="nav-badge nb-p" id="badge-auto">0</span></div>
+    <div class="nav-section">VIP</div>
+    <div class="nav-item" onclick="nav(this,'vip')">◆ VIP управление <span class="nav-badge nb-p" id="badge-vip">0</span></div>
+    <div class="nav-item" onclick="nav(this,'referrals')">◇ Рефералы</div>
+    <div class="nav-section">Аналитика</div>
+    <div class="nav-item" onclick="nav(this,'analytics')">◑ Аналитика</div>
+    <div class="nav-item" onclick="nav(this,'reviews')">★ Отзывы</div>
+  </nav>
+</div>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Дашборд <span>//</span> TechHub KG</div>
+    <div class="topbar-search">
+      <input class="spotlight" id="spotlight-input" placeholder="Поиск по заказу, @username, tg_id или pid..." onkeydown="if(event.key==='Enter') runSpotlight()">
+      <span class="kbd">ENTER</span>
+    </div>
+    <div class="topbar-time" id="clock">--:--:--</div>
+    <button class="btn btn-a" onclick="refreshAll()">↻ Обновить</button>
+  </div>
+  <div class="content">
+
+    <!-- ДАШБОРД -->
+    <div class="page active" id="page-dash">
+      <div class="dash-shell">
+        <div class="hero-grid">
+          <div class="panel dash-hero">
+            <div class="panel-b">
+              <div class="hero-head">
+                <div>
+                  <div class="eyebrow">Операционный контур 2026</div>
+                  <div class="hero-title">Операционный центр TechHub</div>
+                  <div class="hero-sub" id="dash-summary">Собираю сводку по магазину, заказам, VIP и рискам склада...</div>
+                </div>
+                <div class="hero-actions">
+                  <button class="btn btn-a" onclick="jumpToPage('orders','new')">Новые заказы</button>
+                  <button class="btn btn-p" onclick="jumpToPage('vip')">VIP очередь</button>
+                  <button class="btn btn-o" onclick="jumpToPage('broadcast')">Рассылка</button>
+                  <button class="btn btn-g" onclick="jumpToPage('products')">Каталог</button>
+                </div>
+              </div>
+              <div class="hero-metrics">
+                <div class="hero-metric tone-a">
+                  <div class="hero-kicker">Заказов Всего</div>
+                  <div class="hero-value" id="s-orders">—</div>
+                  <div class="hero-note" id="s-new">обновляю данные...</div>
+                </div>
+                <div class="hero-metric tone-g">
+                  <div class="hero-kicker">Пользователи</div>
+                  <div class="hero-value" id="s-users">—</div>
+                  <div class="hero-note" id="s-today">+0 сегодня</div>
+                </div>
+                <div class="hero-metric tone-o">
+                  <div class="hero-kicker">Выручка</div>
+                  <div class="hero-value" id="s-revenue">—</div>
+                  <div class="hero-note" id="s-todayrev">сегодня 0</div>
+                </div>
+                <div class="hero-metric tone-p">
+                  <div class="hero-kicker">Товаров</div>
+                  <div class="hero-value" id="s-prods">—</div>
+                  <div class="hero-note" id="hero-prods-note">активных SKU</div>
+                </div>
+              </div>
+              <div class="signal-strip">
+                <div class="signal-chip tone-o"><span class="signal-dot"></span><span>Новые: <strong id="chip-new-orders">0</strong></span></div>
+                <div class="signal-chip tone-p"><span class="signal-dot"></span><span>Ждут оплаты: <strong id="chip-await-pay">0</strong></span></div>
+                <div class="signal-chip tone-r"><span class="signal-dot"></span><span>Критичный склад: <strong id="chip-low-stock">0</strong></span></div>
+                <div class="signal-chip tone-g"><span class="signal-dot"></span><span>VIP активных: <strong id="chip-vip-live">0</strong></span></div>
+                <div class="signal-chip tone-a"><span class="signal-dot"></span><span>Флэш-акций онлайн: <strong id="chip-flash-live">0</strong></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Action Queue</span><button class="btn" onclick="refreshAll()">↻</button></div>
+            <div class="panel-b queue-list" id="action-queue">
+              <div class="empty-state">Собираю очередь приоритетов...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="panel panel-span-2">
+            <div class="panel-h">
+              <span class="panel-t">Revenue Pulse · 7 дней</span>
+              <span class="panel-meta" id="pulse-meta">подготовка данных</span>
+            </div>
+            <div class="panel-b">
+              <div class="sparkline" id="revenue-bars"><div class="empty-state" style="grid-column:1/-1">Загрузка...</div></div>
+              <div class="legend-row">
+                <div class="legend-pill">Сегодня: <strong id="legend-today">0 сом</strong></div>
+                <div class="legend-pill">Пик недели: <strong id="legend-best">0 сом</strong></div>
+                <div class="legend-pill">Средний чек: <strong id="legend-avg-check">0</strong></div>
+                <div class="legend-pill">Повторные клиенты: <strong id="legend-repeat">0</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Operational Radar</span></div>
+            <div class="panel-b radar-grid" id="ops-radar">
+              <div class="empty-state">Загрузка...</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Top Demand</span></div>
+            <div class="panel-b mini-list" id="top-products">
+              <div class="empty-state">Считаю популярные позиции...</div>
+            </div>
+          </div>
+
+          <div class="panel panel-span-2">
+            <div class="panel-h"><span class="panel-t">Stock Watch</span><button class="btn" onclick="jumpToPage('products')">Управление</button></div>
+            <div class="panel-b mini-list" id="stock-watch">
+              <div class="empty-state">Сканирую остатки и скрытые позиции...</div>
+            </div>
+          </div>
+
+          <div class="panel panel-span-2">
+            <div class="panel-h"><span class="panel-t">Customer Funnel</span></div>
+            <div class="panel-b funnel-stack" id="funnel-body">
+              <div class="empty-state">Строю воронку событий...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Live уведомления</span><button class="btn" onclick="clearNotifs()">Очистить</button></div>
+            <div class="panel-b"><div class="notif-feed" id="notif-feed"><div id="notif-empty" class="empty-state">Ожидание событий...</div></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Активность</span></div>
+            <div class="panel-b" id="activity-body"><div class="empty-state">Загрузка...</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Последние заказы</span><button class="btn" onclick="jumpToPage('orders')">Все заказы</button></div>
+          <table class="dt"><thead><tr><th>ID</th><th>Пользователь</th><th>Сумма</th><th>Статус</th><th>Дата</th><th>Действие</th></tr></thead>
+          <tbody id="dash-orders"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ЗАКАЗЫ -->
+    <div class="page" id="page-orders">
+      <div class="search-bar">
+        <input class="search-input" id="o-search" placeholder="Поиск..." oninput="filterOrders()">
+        <select class="fsel" id="o-filter" onchange="filterOrders()">
+          <option value="">Все статусы</option><option value="new">Новая заявка</option>
+          <option value="pending_payment">Ожидает оплату</option>
+          <option value="delivery">Доставка</option>
+          <option value="done">Завершена</option><option value="cancelled">Отменена</option>
+        </select>
+        <button class="btn btn-g" onclick="loadOrders()">↻</button>
+      </div>
+      <div class="panel"><table class="dt">
+        <thead><tr><th>ID</th><th>tg_id</th><th>Имя</th><th>Сумма</th><th>Статус</th><th>Дата</th><th>Действия</th></tr></thead>
+        <tbody id="orders-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ПОЛЬЗОВАТЕЛИ -->
+    <div class="page" id="page-users">
+      <div class="search-bar">
+        <input class="search-input" id="u-search" placeholder="Поиск..." oninput="filterUsers()">
+        <button class="btn btn-g" onclick="loadUsers()">↻</button>
+      </div>
+      <div class="panel"><table class="dt">
+        <thead><tr><th>tg_id</th><th>Имя</th><th>Username</th><th>Регистрация</th><th>VIP</th><th>Статус</th><th>Действия</th></tr></thead>
+        <tbody id="users-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ТОВАРЫ -->
+    <div class="page" id="page-products">
+      <div class="search-bar">
+        <input class="search-input" id="p-search" placeholder="Поиск товара..." oninput="filterProds()">
+        <select class="fsel" id="p-cat" onchange="filterProds()">
+          <option value="">Все</option><option value="videocards">Видеокарты</option>
+          <option value="processors">Процессоры</option><option value="motherboards">Материнки</option>
+          <option value="ram">ОЗУ</option><option value="storage">Накопители</option>
+          <option value="psu">Блоки питания</option><option value="cooling">Охлаждение</option>
+          <option value="cases">Корпуса</option>
+        </select>
+        <button class="btn btn-a" onclick="openModal('m-addprod')">+ Добавить</button>
+        <button class="btn btn-g" onclick="loadProds()">↻</button>
+      </div>
+      <div class="prod-grid" id="prod-grid"></div>
+    </div>
+
+    <!-- ФЛЕШ -->
+    <div class="page" id="page-flash">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Запустить флэш-акцию</span></div>
+          <div class="panel-b">
+            <div class="form-row"><label>Товар</label><select class="fsel" id="fl-pid" style="flex:1" onchange="calcFlash()"></select></div>
+            <div class="form-row"><label>Скидка %</label><input class="fi" type="number" id="fl-pct" value="15" min="1" max="50" oninput="calcFlash()"></div>
+            <div class="form-row"><label>Часов</label><input class="fi" type="number" id="fl-hrs" value="24" min="1" max="168"></div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin:12px 0;text-align:center">
+              <div style="font-family:var(--title);font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:1px;font-weight:600">ЦЕНА СО СКИДКОЙ</div>
+              <div style="font-family:var(--display);font-size:28px;color:var(--red);font-weight:800" id="fl-newprice">—</div>
+              <div style="font-family:var(--title);font-size:10px;color:var(--text3);margin-top:3px;font-weight:300" id="fl-oldprice">было —</div>
+            </div>
+            <button class="btn btn-r" style="width:100%;padding:10px" onclick="startFlash()">⚡ Запустить</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Активные</span><button class="btn btn-g" onclick="loadFlash()">↻</button></div>
+          <div id="fl-active" class="panel-b"><div class="empty-state">Нет активных</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- РАССЫЛКА -->
+    <div class="page" id="page-broadcast">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Рассылка</span></div>
+          <div class="panel-b">
+            <div style="margin-bottom:14px">
+              <div style="font-family:var(--title);font-size:9px;color:var(--text3);letter-spacing:2px;margin-bottom:8px;font-weight:600">АУДИТОРИЯ</div>
+              <div class="bt sel" id="bt-all" onclick="selBt('all')"><div style="color:var(--accent)">◎</div><div><div style="font-family:var(--title);font-size:11px;font-weight:500">Все</div><div style="font-size:10px;color:var(--text3)" id="bt-all-c">0</div></div></div>
+              <div class="bt" id="bt-vip" onclick="selBt('vip')"><div style="color:var(--yellow)">◆</div><div><div style="font-family:var(--title);font-size:11px;font-weight:500">VIP</div><div style="font-size:10px;color:var(--text3)" id="bt-vip-c">0</div></div></div>
+              <div class="bt" id="bt-orders" onclick="selBt('orders')"><div style="color:var(--green)">◫</div><div><div style="font-family:var(--title);font-size:11px;font-weight:500">С заказами</div><div style="font-size:10px;color:var(--text3)" id="bt-ord-c">0</div></div></div>
+            </div>
+            <textarea class="fi" id="br-text" placeholder="Текст рассылки (HTML)..." style="width:100%;min-height:100px"></textarea>
+            <button class="btn btn-a" style="width:100%;padding:10px;margin-top:12px" onclick="sendBroadcast()">◎ Отправить</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Результат</span></div>
+          <div class="panel-b">
+            <div class="metric-row"><div class="metric-key">Отправлено</div><div class="metric-val" style="color:var(--green)" id="br-ok">—</div></div>
+            <div class="metric-row"><div class="metric-key">Ошибок</div><div class="metric-val" style="color:var(--red)" id="br-fail">—</div></div>
+            <div class="metric-row"><div class="metric-key">Всего</div><div class="metric-val" id="br-total">—</div></div>
+            <div style="margin-top:16px">
+              <div style="font-family:var(--title);font-size:9px;color:var(--text3);margin-bottom:6px;letter-spacing:1px;font-weight:600">ПРОГРЕСС</div>
+              <div style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:6px;height:6px;overflow:hidden">
+                <div id="br-prog" style="height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width .4s cubic-bezier(.4,0,.2,1)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIP -->
+    <div class="page" id="page-vip">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Ожидают</span><span class="nav-badge nb-p" id="vip-pend-c">0</span></div>
+          <div id="vip-pend-list" class="panel-b"><div class="empty-state">Нет заявок</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Активные VIP</span><button class="btn btn-g" onclick="loadVip()">↻</button></div>
+          <table class="dt"><thead><tr><th>Пользователь</th><th>До</th><th>Действие</th></tr></thead>
+          <tbody id="vip-active-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- РЕФЕРАЛЫ -->
+    <div class="page" id="page-referrals">
+      <div class="panel">
+        <div class="panel-h"><span class="panel-t">Топ рефералов</span><button class="btn btn-g" onclick="loadRefs()">↻</button></div>
+        <table class="dt"><thead><tr><th>#</th><th>Пользователь</th><th>Приглашено</th><th>Бонусов</th></tr></thead>
+        <tbody id="ref-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- АНАЛИТИКА -->
+    <div class="page" id="page-analytics">
+      <div class="stats-row">
+        <div class="stat-card sc-a"><div class="stat-label">Событий</div><div class="stat-value" id="an-ev">—</div></div>
+        <div class="stat-card sc-g"><div class="stat-label">Конверсия</div><div class="stat-value" id="an-conv">—</div></div>
+        <div class="stat-card sc-o"><div class="stat-label">Средний чек</div><div class="stat-value" id="an-avg">—</div><div class="stat-delta">сом</div></div>
+        <div class="stat-card sc-p"><div class="stat-label">Отзывов</div><div class="stat-value" id="an-rev">—</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span class="panel-t">Воронка событий</span></div>
+        <div class="panel-b" id="events-body"><div class="empty-state">Загрузка...</div></div>
+      </div>
+    </div>
+
+    <!-- ОТЗЫВЫ -->
+    <div class="page" id="page-reviews">
+      <div class="stats-row" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card sc-g"><div class="stat-label">Средний рейтинг</div><div class="stat-value" id="rev-avg">—</div></div>
+        <div class="stat-card sc-a"><div class="stat-label">Всего отзывов</div><div class="stat-value" id="rev-cnt">—</div></div>
+        <div class="stat-card sc-o"><div class="stat-label">5 звёзд</div><div class="stat-value" id="rev-5">—</div></div>
+      </div>
+      <div class="panel"><table class="dt">
+        <thead><tr><th>Заказ</th><th>Пользователь</th><th>Рейтинг</th><th>Текст</th><th>Дата</th></tr></thead>
+        <tbody id="rev-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- KANBAN -->
+    <div class="page" id="page-kanban">
+      <div class="mass-actions-bar" id="kanban-mass-bar" style="display:none">
+        <input type="checkbox" class="mass-check" id="kanban-select-all" onchange="kanbanSelectAll(this.checked)">
+        <span class="count" id="kanban-selected-count">0 выбрано</span>
+        <button class="btn btn-a" onclick="kanbanMassAction('delivery')">🚚 В доставку</button>
+        <button class="btn btn-g" onclick="kanbanMassAction('done')">✓ Выполнить</button>
+        <button class="btn btn-r" onclick="kanbanMassAction('cancelled')">✕ Отменить</button>
+        <button class="btn btn-p" onclick="kanbanMassAction('pending_payment')">◌ В оплату</button>
+        <button class="btn" onclick="kanbanClearSelection()">Сбросить</button>
+      </div>
+      <div class="kanban-board" id="kanban-board">
+        <div class="kanban-col col-new" id="kcol-new">
+          <div class="kanban-col-head"><span class="kanban-col-title">Новые</span><span class="kanban-col-count" id="kc-new">0</span></div>
+          <div class="kanban-col-body" data-status="new" ondragover="kanbanDragOver(event)" ondrop="kanbanDrop(event,'new')"></div>
+        </div>
+        <div class="kanban-col col-pending" id="kcol-pending">
+          <div class="kanban-col-head"><span class="kanban-col-title">Ожидают оплаты</span><span class="kanban-col-count" id="kc-pending">0</span></div>
+          <div class="kanban-col-body" data-status="pending_payment" ondragover="kanbanDragOver(event)" ondrop="kanbanDrop(event,'pending_payment')"></div>
+        </div>
+        <div class="kanban-col col-delivery" id="kcol-delivery">
+          <div class="kanban-col-head"><span class="kanban-col-title">Доставка</span><span class="kanban-col-count" id="kc-delivery">0</span></div>
+          <div class="kanban-col-body" data-status="delivery" ondragover="kanbanDragOver(event)" ondrop="kanbanDrop(event,'delivery')"></div>
+        </div>
+        <div class="kanban-col col-done" id="kcol-done">
+          <div class="kanban-col-head"><span class="kanban-col-title">Выполнены</span><span class="kanban-col-count" id="kc-done">0</span></div>
+          <div class="kanban-col-body" data-status="done" ondragover="kanbanDragOver(event)" ondrop="kanbanDrop(event,'done')"></div>
+        </div>
+        <div class="kanban-col col-cancelled" id="kcol-cancelled">
+          <div class="kanban-col-head"><span class="kanban-col-title">Отменены</span><span class="kanban-col-count" id="kc-cancelled">0</span></div>
+          <div class="kanban-col-body" data-status="cancelled" ondragover="kanbanDragOver(event)" ondrop="kanbanDrop(event,'cancelled')"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRM КАРТОЧКИ -->
+    <div class="page" id="page-clients">
+      <div class="search-bar">
+        <input class="search-input" id="cl-search" placeholder="Поиск клиента по имени, @username или tg_id..." oninput="filterClients()">
+        <select class="fsel" id="cl-seg-filter" onchange="filterClients()">
+          <option value="">Все</option><option value="vip">VIP</option>
+          <option value="whale">Крупные</option><option value="dormant">Спящие</option>
+          <option value="new">Новые</option><option value="banned">Забаненные</option>
+        </select>
+        <button class="btn btn-g" onclick="loadClients()">↻</button>
+      </div>
+      <div class="panel"><table class="dt">
+        <thead><tr><th>Клиент</th><th>Сегмент</th><th>Заказов</th><th>Сумма</th><th>Последний</th><th>Действие</th></tr></thead>
+        <tbody id="clients-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- CLIENT DETAIL MODAL PAGE -->
+    <div class="page" id="page-client-detail" style="display:none">
+      <button class="btn" onclick="jumpToPage('clients')" style="margin-bottom:14px;align-self:flex-start">← Назад к списку</button>
+      <div class="client-profile">
+        <div class="client-sidebar-panel">
+          <div class="panel">
+            <div class="panel-b" style="text-align:center">
+              <div class="client-avatar" id="cd-avatar">?</div>
+              <div class="client-name" id="cd-name">—</div>
+              <div class="client-username" id="cd-username">—</div>
+              <div class="client-tags" id="cd-tags"></div>
+              <div class="client-stat-grid">
+                <div class="client-stat"><div class="client-stat-val" id="cd-orders-count">0</div><div class="client-stat-label">Заказов</div></div>
+                <div class="client-stat"><div class="client-stat-val" id="cd-total-spent" style="color:var(--green)">0</div><div class="client-stat-label">Потрачено</div></div>
+                <div class="client-stat"><div class="client-stat-val" id="cd-avg-check">0</div><div class="client-stat-label">Средний чек</div></div>
+                <div class="client-stat"><div class="client-stat-val" id="cd-refs">0</div><div class="client-stat-label">Рефералы</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Быстрые действия</span></div>
+            <div class="panel-b" style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn btn-o" style="width:100%" id="cd-vip-btn" onclick="cdGrantVip()">◆ Выдать VIP</button>
+              <button class="btn btn-p" style="width:100%" onclick="cdSendMessage()">◎ Написать</button>
+              <button class="btn btn-r" style="width:100%" id="cd-ban-btn" onclick="cdToggleBan()">Заблокировать</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="panel-t">Заметки</span><button class="btn" onclick="cdAddNote()">+ Добавить</button></div>
+            <div class="panel-b" id="cd-notes"><div class="empty-state">Нет заметок</div></div>
+          </div>
+        </div>
+        <div class="client-main">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="cdTab(this,'cd-tab-timeline')">Хронология</button>
+            <button class="tab-btn" onclick="cdTab(this,'cd-tab-orders')">Заказы</button>
+            <button class="tab-btn" onclick="cdTab(this,'cd-tab-reviews')">Отзывы</button>
+            <button class="tab-btn" onclick="cdTab(this,'cd-tab-activity')">Активность</button>
+          </div>
+          <div class="tab-pane active" id="cd-tab-timeline">
+            <div class="panel"><div class="panel-b timeline" id="cd-timeline"><div class="empty-state">Загрузка хронологии...</div></div></div>
+          </div>
+          <div class="tab-pane" id="cd-tab-orders">
+            <div class="panel"><table class="dt">
+              <thead><tr><th>ID</th><th>Сумма</th><th>Статус</th><th>Дата</th><th>Состав</th></tr></thead>
+              <tbody id="cd-orders-body"></tbody>
+            </table></div>
+          </div>
+          <div class="tab-pane" id="cd-tab-reviews">
+            <div class="panel"><div class="panel-b" id="cd-reviews"><div class="empty-state">Нет отзывов</div></div></div>
+          </div>
+          <div class="tab-pane" id="cd-tab-activity">
+            <div class="panel"><div class="panel-b" id="cd-activity"><div class="empty-state">Нет данных</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- СЕГМЕНТЫ -->
+    <div class="page" id="page-segments">
+      <div id="segments-list"></div>
+    </div>
+
+    <!-- ФИНАНСЫ -->
+    <div class="page" id="page-finance">
+      <div class="finance-grid">
+        <div class="fin-card fc-rev"><div class="fin-label">Выручка</div><div class="fin-value" id="fn-revenue">—</div><div class="fin-sub" id="fn-rev-sub">все подтверждённые заказы</div></div>
+        <div class="fin-card fc-exp"><div class="fin-label">Расходы</div><div class="fin-value" id="fn-expenses">—</div><div class="fin-sub" id="fn-exp-sub">внесено вручную</div></div>
+        <div class="fin-card fc-profit"><div class="fin-label">Прибыль</div><div class="fin-value" id="fn-profit">—</div><div class="fin-sub" id="fn-profit-sub">выручка минус расходы</div></div>
+        <div class="fin-card fc-avg"><div class="fin-label">Средний чек</div><div class="fin-value" id="fn-avg">—</div><div class="fin-sub">по подтверждённым</div></div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Добавить расход</span></div>
+          <div class="panel-b">
+            <div class="form-row"><label>Описание</label><input class="fi" id="exp-desc" placeholder="Аренда, закупка, доставка..."></div>
+            <div class="form-row"><label>Сумма (сом)</label><input class="fi" type="number" id="exp-amount" placeholder="0"></div>
+            <div class="form-row"><label>Категория</label>
+              <select class="fsel" id="exp-cat">
+                <option value="purchase">Закупка товара</option><option value="rent">Аренда</option>
+                <option value="salary">Зарплата</option><option value="delivery">Доставка</option>
+                <option value="marketing">Маркетинг</option><option value="other">Другое</option>
+              </select>
+            </div>
+            <button class="btn btn-r" style="width:100%;padding:10px" onclick="addExpense()">Записать расход</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Последние расходы</span><button class="btn btn-g" onclick="loadFinance()">↻</button></div>
+          <div class="panel-b" id="fn-expenses-list"><div class="empty-state">Нет расходов</div></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-h"><span class="panel-t">Выручка по дням (30 дней)</span></div>
+        <div class="panel-b">
+          <div class="sparkline" id="fn-daily-bars" style="grid-template-columns:repeat(14,minmax(0,1fr))"><div class="empty-state" style="grid-column:1/-1">Загрузка...</div></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-h"><span class="panel-t">Дебиторка — неоплаченные заказы</span></div>
+        <table class="dt">
+          <thead><tr><th>ID</th><th>Клиент</th><th>Сумма</th><th>Статус</th><th>Дата</th><th>Дней</th></tr></thead>
+          <tbody id="fn-debtors"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ИСТОРИЯ ЦЕН -->
+    <div class="page" id="page-pricelog">
+      <div class="panel">
+        <div class="panel-h"><span class="panel-t">История изменений цен и остатков</span><button class="btn btn-g" onclick="loadPriceLog()">↻</button></div>
+        <div class="panel-b" id="pricelog-body"><div class="empty-state">Загрузка...</div></div>
+      </div>
+    </div>
+
+    <!-- АВТОМАТИЗАЦИЯ -->
+    <div class="page" id="page-automation">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Правила автоматизации</span></div>
+          <div class="panel-b" id="auto-rules">
+            <div class="auto-rule">
+              <div class="auto-rule-icon" style="background:var(--red-dim);color:var(--red)">⏰</div>
+              <div class="auto-rule-body">
+                <div class="auto-rule-title">Авто-отмена без оплаты</div>
+                <div class="auto-rule-desc">Отменять заказ, если оплата не поступила в течение N часов</div>
+                <div class="auto-rule-status" id="ar-cancel-status">Выключено</div>
+                <div class="form-row" style="margin-top:8px;margin-bottom:0"><label style="min-width:60px">Часов</label><input class="fi" type="number" id="ar-cancel-hrs" value="48" min="1" max="720" style="max-width:80px"></div>
+              </div>
+              <div class="auto-toggle" id="at-cancel" onclick="toggleAutoRule('cancel')"></div>
+            </div>
+            <div class="auto-rule">
+              <div class="auto-rule-icon" style="background:var(--orange-dim);color:var(--orange)">🔔</div>
+              <div class="auto-rule-body">
+                <div class="auto-rule-title">Напоминание об оплате</div>
+                <div class="auto-rule-desc">Напоминать клиенту об оплате через N часов после оформления</div>
+                <div class="auto-rule-status" id="ar-remind-status">Выключено</div>
+                <div class="form-row" style="margin-top:8px;margin-bottom:0"><label style="min-width:60px">Часов</label><input class="fi" type="number" id="ar-remind-hrs" value="12" min="1" max="168" style="max-width:80px"></div>
+              </div>
+              <div class="auto-toggle" id="at-remind" onclick="toggleAutoRule('remind')"></div>
+            </div>
+            <div class="auto-rule">
+              <div class="auto-rule-icon" style="background:var(--purple-dim);color:var(--purple)">📦</div>
+              <div class="auto-rule-body">
+                <div class="auto-rule-title">Авто-скрытие при нуле</div>
+                <div class="auto-rule-desc">Скрывать товар из каталога, когда остаток равен нулю</div>
+                <div class="auto-rule-status" id="ar-hidestock-status">Выключено</div>
+              </div>
+              <div class="auto-toggle" id="at-hidestock" onclick="toggleAutoRule('hidestock')"></div>
+            </div>
+            <div class="auto-rule">
+              <div class="auto-rule-icon" style="background:var(--green-dim);color:var(--green)">📬</div>
+              <div class="auto-rule-body">
+                <div class="auto-rule-title">Уведомление админу</div>
+                <div class="auto-rule-desc">Сигналы в Telegram при новых заказах, VIP-заявках и низком остатке</div>
+                <div class="auto-rule-status" id="ar-notify-status">Выключено</div>
+              </div>
+              <div class="auto-toggle" id="at-notify" onclick="toggleAutoRule('notify')"></div>
+            </div>
+            <div class="auto-rule">
+              <div class="auto-rule-icon" style="background:var(--cyan-dim);color:var(--cyan)">🎯</div>
+              <div class="auto-rule-body">
+                <div class="auto-rule-title">Авто-сегментация</div>
+                <div class="auto-rule-desc">Пересчитывать сегменты клиентов на основе покупок и активности</div>
+                <div class="auto-rule-status" id="ar-segment-status">Выключено</div>
+              </div>
+              <div class="auto-toggle" id="at-segment" onclick="toggleAutoRule('segment')"></div>
+            </div>
+            <button class="btn btn-a" style="width:100%;padding:10px;margin-top:14px" onclick="runAutomation()">▶ Запустить все активные правила</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><span class="panel-t">Лог автоматизации</span><button class="btn" onclick="clearAutoLog()">Очистить</button></div>
+          <div class="panel-b auto-log" id="auto-log"><div class="empty-state">Нет записей</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="m-orderstatus">
+  <div class="modal">
+    <div class="modal-title">Статус заказа #<span id="mo-id"></span></div>
+    <div class="form-row"><label>Статус</label>
+      <select class="fsel" id="mo-status">
+        <option value="new">Новая заявка</option><option value="pending_payment">Ожидает оплату</option>
+        <option value="delivery">Доставка</option><option value="done">Завершена</option><option value="cancelled">Отменена</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-orderstatus')">Отмена</button>
+      <button class="btn btn-a" onclick="confirmOrderStatus()">Применить</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-orderview">
+  <div class="modal modal-wide">
+    <div class="modal-title">Заказ #<span id="ov-id"></span></div>
+    <div class="detail-stack">
+      <div class="detail-grid">
+        <div class="detail-box"><strong>Клиент</strong><div class="detail-main" id="ov-user">—</div></div>
+        <div class="detail-box"><strong>Статус и сумма</strong><div class="detail-main" id="ov-status">—</div></div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-box"><strong>Контакт</strong><div class="detail-main" id="ov-phone">—</div></div>
+        <div class="detail-box"><strong>Адрес</strong><div class="detail-main" id="ov-address">—</div></div>
+      </div>
+      <div class="detail-box">
+        <strong>Состав заказа</strong>
+        <div class="detail-items" id="ov-items"></div>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-orderview')">Закрыть</button>
+      <button class="btn btn-a" onclick="openOrderStatusFromView()">Изменить статус</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-ban">
+  <div class="modal">
+    <div class="modal-title">Заблокировать</div>
+    <input type="hidden" id="ban-id">
+    <div class="form-row"><label>Причина</label><input class="fi" id="ban-reason" placeholder="нарушение"></div>
+    <div class="form-row"><label>Дней (0=навсегда)</label><input class="fi" type="number" id="ban-days" value="0" min="0"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-ban')">Отмена</button>
+      <button class="btn btn-r" onclick="confirmBan()">Заблокировать</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-vipgrant">
+  <div class="modal">
+    <div class="modal-title">Выдать VIP</div>
+    <input type="hidden" id="vg-id">
+    <div class="form-row"><label>Месяцев</label><input class="fi" type="number" id="vg-months" value="1" min="1" max="120"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-vipgrant')">Отмена</button>
+      <button class="btn btn-o" onclick="confirmVipGrant()">Выдать</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-prodprice">
+  <div class="modal">
+    <div class="modal-title">Изменить цену</div>
+    <input type="hidden" id="pp-pid">
+    <div class="form-row"><label>Цена (сом)</label><input class="fi" type="number" id="pp-price"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-prodprice')">Отмена</button>
+      <button class="btn btn-g" onclick="confirmProdPrice()">Сохранить</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-prodqty">
+  <div class="modal">
+    <div class="modal-title">Изменить остаток</div>
+    <input type="hidden" id="pq-pid">
+    <div class="form-row"><label>Количество</label><input class="fi" id="pq-qty" placeholder="например 5 или в наличии"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-prodqty')">Отмена</button>
+      <button class="btn btn-g" onclick="confirmProdQty()">Сохранить</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-addprod">
+  <div class="modal">
+    <div class="modal-title">Добавить товар</div>
+    <div class="form-row"><label>pid</label><input class="fi" id="ap-pid" placeholder="rtx4090_new"></div>
+    <div class="form-row"><label>Название</label><input class="fi" id="ap-name"></div>
+    <div class="form-row"><label>Категория</label>
+      <select class="fsel" id="ap-cat">
+        <option value="videocards">Видеокарты</option><option value="processors">Процессоры</option>
+        <option value="motherboards">Материнки</option><option value="ram">ОЗУ</option>
+        <option value="storage">Накопители</option><option value="psu">Блоки питания</option>
+        <option value="cooling">Охлаждение</option><option value="cases">Корпуса</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Цена</label><input class="fi" type="number" id="ap-price"></div>
+    <div class="form-row"><label>Характеристики</label><input class="fi" id="ap-specs"></div>
+    <div class="form-row"><label>Кол-во</label><input class="fi" id="ap-qty" value="1"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-addprod')">Отмена</button>
+      <button class="btn btn-a" onclick="confirmAddProd()">Добавить</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-clientnote">
+  <div class="modal">
+    <div class="modal-title">Заметка по клиенту</div>
+    <textarea class="fi" id="cn-text" placeholder="Текст заметки..." style="width:100%;min-height:100px"></textarea>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-clientnote')">Отмена</button>
+      <button class="btn btn-a" onclick="confirmClientNote()">Сохранить</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-clientmsg">
+  <div class="modal">
+    <div class="modal-title">Сообщение клиенту</div>
+    <textarea class="fi" id="cm-text" placeholder="Текст сообщения (HTML)..." style="width:100%;min-height:100px"></textarea>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('m-clientmsg')">Отмена</button>
+      <button class="btn btn-a" onclick="confirmClientMsg()">Отправить</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Environment — никогда не коммитить токены
+.env
+
+# База данных с реальными данными
+techhub.db
+*.db-wal
+*.db-shm
+
+# Логи
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Виртуальное окружение
+.venv/
+venv/
+env/
+
+# PyInstaller
+dist/
+build/
+*.spec
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
